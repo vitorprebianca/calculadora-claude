@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Calculadora no estilo do iPhone: teclas redondas, tema claro/escuro e suporte a teclado.">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Calculadora iOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap">
+
+<style>
+  :root {
+    --ground:      #F2F2F5;
+    --shell:       #FFFFFF;
+    --shell-edge:  rgba(0,0,0,.08);
+    --ink:         #101014;
+    --key-digit:   #E6E6EA;
+    --key-digit-a: #F4F4F7;
+    --key-fn:      #D2D2D6;
+    --key-fn-a:    #E4E4E8;
+    --key-fn-ink:  #101014;
+    --accent:      #FF9500;
+    --accent-a:    #FFB44D;
+    --accent-ink:  #FFFFFF;
+    --op-active:   #FFFFFF;
+    --hint:        rgba(16,16,20,.42);
+    --focus:       #0A84FF;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:      #000000;
+      --shell:       #000000;
+      --shell-edge:  rgba(255,255,255,.07);
+      --ink:         #FFFFFF;
+      --key-digit:   #333333;
+      --key-digit-a: #737373;
+      --key-fn:      #A5A5A5;
+      --key-fn-a:    #D9D9D9;
+      --key-fn-ink:  #000000;
+      --accent:      #FF9F0A;
+      --accent-a:    #FFC777;
+      --accent-ink:  #FFFFFF;
+      --op-active:   #FFFFFF;
+      --hint:        rgba(255,255,255,.38);
+      --focus:       #0A84FF;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:      #000000;
+    --shell:       #000000;
+    --shell-edge:  rgba(255,255,255,.07);
+    --ink:         #FFFFFF;
+    --key-digit:   #333333;
+    --key-digit-a: #737373;
+    --key-fn:      #A5A5A5;
+    --key-fn-a:    #D9D9D9;
+    --key-fn-ink:  #000000;
+    --accent:      #FF9F0A;
+    --accent-a:    #FFC777;
+    --accent-ink:  #FFFFFF;
+    --op-active:   #FFFFFF;
+    --hint:        rgba(255,255,255,.38);
+    --focus:       #0A84FF;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter",
+                 "Segoe UI", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 24px 16px 32px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .calc {
+    width: min(100%, 360px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: var(--shell);
+    border-radius: 34px;
+    padding: 22px 14px 18px;
+    border: 1px solid var(--shell-edge);
+  }
+
+  /* ---- visor ---- */
+  .screen {
+    min-height: 108px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+    gap: 4px;
+    padding: 0 10px 6px;
+    overflow: hidden;
+  }
+  .trail {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--hint);
+    letter-spacing: .01em;
+    min-height: 18px;
+    white-space: nowrap;
+  }
+  .value {
+    font-size: 72px;
+    line-height: 1.04;
+    font-weight: 300;
+    letter-spacing: -.028em;
+    white-space: nowrap;
+    transition: font-size .12s ease-out;
+  }
+  .value[data-len="10"] { font-size: 62px; }
+  .value[data-len="11"] { font-size: 56px; }
+  .value[data-len="12"] { font-size: 50px; }
+  .value[data-len="13"] { font-size: 45px; }
+  .value[data-len="long"] { font-size: 38px; }
+
+  /* ---- teclado ---- */
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .pad button {
+    -webkit-appearance: none;
+    appearance: none;
+    border: 0;
+    aspect-ratio: 1 / 1;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 31px;
+    font-weight: 400;
+    letter-spacing: -.01em;
+    color: var(--ink);
+    background: var(--key-digit);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background-color .09s ease-out, color .09s ease-out;
+  }
+  .pad button:hover  { background: var(--key-digit-a); }
+  .pad button:active,
+  .pad button.flash  { background: var(--key-digit-a); transition-duration: 0s; }
+
+  .pad .fn {
+    background: var(--key-fn);
+    color: var(--key-fn-ink);
+    font-size: 28px;
+    font-weight: 500;
+  }
+  .pad .fn:hover, .pad .fn:active, .pad .fn.flash { background: var(--key-fn-a); }
+
+  .pad .op {
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 36px;
+    font-weight: 400;
+  }
+  .pad .op:hover, .pad .op:active, .pad .op.flash { background: var(--accent-a); }
+  .pad .op[aria-pressed="true"] {
+    background: var(--op-active);
+    color: var(--accent);
+  }
+
+  .pad .zero {
+    grid-column: span 2;
+    aspect-ratio: auto;
+    justify-content: flex-start;
+    padding-left: calc((100% - 12px) / 4 + 0.5ch);
+  }
+
+  .pad button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  .legend {
+    width: min(100%, 360px);
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: var(--hint);
+    text-align: center;
+    letter-spacing: .02em;
+  }
+  .legend kbd {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 11px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    color: var(--ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+  @media (max-height: 640px) {
+    .value { font-size: 56px; }
+    .screen { min-height: 80px; }
+    .pad { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<main class="calc">
+  <div class="screen">
+    <div class="trail" id="trail" aria-hidden="true"></div>
+    <div class="value" id="value" role="status" aria-live="polite" aria-atomic="true">0</div>
+  </div>
+
+  <div class="pad" id="pad">
+    <button class="fn" data-act="clear" id="clearKey">AC</button>
+    <button class="fn" data-act="sign" aria-label="Trocar sinal">+/&minus;</button>
+    <button class="fn" data-act="percent" aria-label="Porcentagem">%</button>
+    <button class="op" data-op="/" aria-label="Dividir" aria-pressed="false">&divide;</button>
+
+    <button data-num="7">7</button>
+    <button data-num="8">8</button>
+    <button data-num="9">9</button>
+    <button class="op" data-op="*" aria-label="Multiplicar" aria-pressed="false">&times;</button>
+
+    <button data-num="4">4</button>
+    <button data-num="5">5</button>
+    <button data-num="6">6</button>
+    <button class="op" data-op="-" aria-label="Subtrair" aria-pressed="false">&minus;</button>
+
+    <button data-num="1">1</button>
+    <button data-num="2">2</button>
+    <button data-num="3">3</button>
+    <button class="op" data-op="+" aria-label="Somar" aria-pressed="false">+</button>
+
+    <button class="zero" data-num="0">0</button>
+    <button data-act="dot" aria-label="Vírgula decimal">,</button>
+    <button class="op" data-act="equals" aria-label="Igual">=</button>
+  </div>
+</main>
+
+<p class="legend">
+  Teclado: <kbd>0&ndash;9</kbd> <kbd>,</kbd> <kbd>+</kbd> <kbd>-</kbd> <kbd>*</kbd> <kbd>/</kbd>
+  <kbd>%</kbd> &middot; <kbd>Enter</kbd> calcula &middot; <kbd>Backspace</kbd> apaga &middot; <kbd>Esc</kbd> limpa
+</p>
+
+<script>
+(function () {
+  var MAX_DIGITS = 9;
+  var ERR = "Erro";
+  var OP_LABEL = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+
+  var valueEl = document.getElementById("value");
+  var trailEl = document.getElementById("trail");
+  var clearKey = document.getElementById("clearKey");
+  var pad = document.getElementById("pad");
+
+  var entry = "0";      // número em digitação (bruto, ponto como decimal)
+  var stored = null;    // operando à esquerda
+  var op = null;        // operação pendente
+  var fresh = true;     // o próximo dígito começa um número novo
+  var touched = false;  // houve digitação desde o último AC
+  var lastOp = null, lastArg = null; // repetição do "="
+
+  /* ---------- formatação (pt-BR) ---------- */
+
+  function group(intPart) {
+    return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  }
+
+  function format(raw) {
+    if (raw === ERR) return ERR;
+    if (raw.indexOf("e") > -1) return raw.replace(".", ",").replace("-", "−");
+    var neg = raw.charAt(0) === "-";
+    var body = neg ? raw.slice(1) : raw;
+    var parts = body.split(".");
+    var out = group(parts[0]);
+    if (parts.length > 1) out += "," + parts[1];
+    return (neg ? "−" : "") + out;
+  }
+
+  function toRaw(n) {
+    if (typeof n !== "number" || !isFinite(n)) return ERR;
+    if (n === 0) return "0";
+    var abs = Math.abs(n);
+    if (abs >= 1e9 || abs < 1e-8) {
+      return n.toExponential(5).replace(/e\+?(-?)/, "e$1");
+    }
+    var s = String(n);
+    if (s.replace(/[-.]/g, "").replace(/^0+/, "").length > MAX_DIGITS) {
+      var intLen = abs >= 1 ? Math.floor(Math.log10(abs)) + 1 : 1;
+      s = String(parseFloat(n.toFixed(Math.max(0, MAX_DIGITS - intLen))));
+    }
+    return s;
+  }
+
+  function render() {
+    var text = format(entry);
+    valueEl.textContent = text;
+    var n = text.length;
+    valueEl.dataset.len = n <= 9 ? "" : (n >= 14 ? "long" : String(n));
+    clearKey.textContent = (touched || entry !== "0") ? "C" : "AC";
+    trailEl.textContent = (op !== null && stored !== null)
+      ? format(toRaw(stored)) + " " + OP_LABEL[op]
+      : "";
+    var keys = pad.querySelectorAll(".op[data-op]");
+    for (var i = 0; i < keys.length; i++) {
+      keys[i].setAttribute("aria-pressed", String(fresh && keys[i].dataset.op === op));
+    }
+  }
+
+  /* ---------- entrada ---------- */
+
+  function digitCount(raw) {
+    return raw.replace(/[-.]/g, "").length;
+  }
+
+  function hardReset() {
+    entry = "0"; stored = null; op = null;
+    fresh = true; touched = false;
+    lastOp = null; lastArg = null;
+  }
+
+  function inputDigit(d) {
+    if (entry === ERR) hardReset();
+    if (fresh) { entry = d; fresh = false; }
+    else if (entry === "0") { entry = d; }
+    else if (entry === "-0") { entry = "-" + d; }
+    else if (digitCount(entry) < MAX_DIGITS) { entry += d; }
+    touched = true;
+    render();
+  }
+
+  function inputDot() {
+    if (entry === ERR) hardReset();
+    if (fresh) { entry = "0."; fresh = false; }
+    else if (entry.indexOf(".") === -1) { entry += "."; }
+    touched = true;
+    render();
+  }
+
+  function backspace() {
+    if (entry === ERR) { hardReset(); render(); return; }
+    if (fresh) return;
+    entry = entry.slice(0, -1);
+    if (entry === "" || entry === "-") { entry = "0"; fresh = true; }
+    render();
+  }
+
+  function toggleSign() {
+    if (entry === ERR || entry === "0") return;
+    entry = entry.charAt(0) === "-" ? entry.slice(1) : "-" + entry;
+    render();
+  }
+
+  function percent() {
+    if (entry === ERR) return;
+    entry = toRaw(parseFloat(entry) / 100);
+    fresh = false;
+    touched = true;
+    render();
+  }
+
+  /* ---------- cálculo ---------- */
+
+  function apply(a, b, o) {
+    switch (o) {
+      case "+": return a + b;
+      case "-": return a - b;
+      case "*": return a * b;
+      case "/": return b === 0 ? NaN : a / b;
+    }
+    return b;
+  }
+
+  function chooseOp(nextOp) {
+    if (entry === ERR) return;
+    var current = parseFloat(entry);
+    if (op !== null && stored !== null && !fresh) {
+      var result = apply(stored, current, op);
+      entry = toRaw(result);
+      stored = isFinite(result) ? result : null;
+      if (entry === ERR) { op = null; fresh = true; render(); return; }
+    } else {
+      stored = current;
+    }
+    op = nextOp;
+    fresh = true;
+    lastOp = null; lastArg = null;
+    render();
+  }
+
+  function equals() {
+    if (entry === ERR) return;
+    var current = parseFloat(entry);
+    var result;
+    if (op !== null && stored !== null) {
+      lastOp = op; lastArg = current;
+      result = apply(stored, current, op);
+    } else if (lastOp !== null) {
+      result = apply(current, lastArg, lastOp);
+    } else {
+      return;
+    }
+    entry = toRaw(result);
+    stored = null;
+    op = null;
+    fresh = true;
+    touched = true;
+    render();
+  }
+
+  function clear() {
+    var isAC = !(touched || entry !== "0");
+    if (isAC) { hardReset(); }
+    else { entry = "0"; fresh = true; touched = false; }
+    render();
+  }
+
+  /* ---------- eventos ---------- */
+
+  pad.addEventListener("click", function (e) {
+    var btn = e.target.closest("button");
+    if (!btn) return;
+    if (btn.dataset.num) { inputDigit(btn.dataset.num); return; }
+    if (btn.dataset.op) { chooseOp(btn.dataset.op); return; }
+    switch (btn.dataset.act) {
+      case "clear":   clear(); break;
+      case "sign":    toggleSign(); break;
+      case "percent": percent(); break;
+      case "dot":     inputDot(); break;
+      case "equals":  equals(); break;
+    }
+  });
+
+  function flash(selector) {
+    var btn = pad.querySelector(selector);
+    if (!btn) return;
+    btn.classList.add("flash");
+    setTimeout(function () { btn.classList.remove("flash"); }, 110);
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (k >= "0" && k <= "9") { inputDigit(k); flash('[data-num="' + k + '"]'); e.preventDefault(); return; }
+    if (k === "," || k === ".") { inputDot(); flash('[data-act="dot"]'); e.preventDefault(); return; }
+    if (k === "+" || k === "-" || k === "*" || k === "/") {
+      chooseOp(k); flash('[data-op="' + k + '"]'); e.preventDefault(); return;
+    }
+    if (k === "x" || k === "X") { chooseOp("*"); flash('[data-op="*"]'); e.preventDefault(); return; }
+    if (k === "Enter" || k === "=") { equals(); flash('[data-act="equals"]'); e.preventDefault(); return; }
+    if (k === "Backspace") { backspace(); e.preventDefault(); return; }
+    if (k === "Escape" || k === "Delete") { clear(); flash('[data-act="clear"]'); e.preventDefault(); return; }
+    if (k === "%") { percent(); flash('[data-act="percent"]'); e.preventDefault(); return; }
+    if (k === "n" || k === "N") { toggleSign(); flash('[data-act="sign"]'); e.preventDefault(); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
